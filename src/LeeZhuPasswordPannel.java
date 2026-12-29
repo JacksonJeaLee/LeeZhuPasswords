@@ -3,8 +3,8 @@
  */
 
 import javax.swing.*;
+import javax.swing.event.*;
 import java.awt.*;
-import java.awt.event.*;
 import java.awt.Font;
 
 public class LeeZhuPasswordPannel extends JPanel {
@@ -13,6 +13,7 @@ public class LeeZhuPasswordPannel extends JPanel {
     private final int MSG_BOX_WIDTH = 200;
     private final int MSG_BOX_HEIGHT = 50;
     private JTextField messageField = new JTextField(25);
+    private JButton generateButton = new JButton("Generate Password");
     private String password;
     private Color passwordStrengthColor;
     private int colorLength;
@@ -47,6 +48,7 @@ public class LeeZhuPasswordPannel extends JPanel {
     public void start() {
         passwordTester = new LeeZhuPasswords();
         msg_Box();
+        generate_Button();
         passwordStrengthExplanation();
     }
 
@@ -57,90 +59,60 @@ public class LeeZhuPasswordPannel extends JPanel {
         messageField.setFocusable(true);
         messageField.setMargin(new Insets(5,10,5,10));
         this.add(messageField);
-        messageField.addKeyListener(new KeyAdapter() {
-                @Override
-                public void keyReleased(KeyEvent e) {
-                    strengthExplanation.setVisible(false);
-                    password = messageField.getText();
-//                    System.out.println(password);
-                    testPassword();
-                    repaint();
-                }
+        // Runs on every change: typing, pasting and the generate button
+        messageField.getDocument().addDocumentListener(new DocumentListener() {
+                public void insertUpdate(DocumentEvent e) { passwordChanged(); }
+                public void removeUpdate(DocumentEvent e) { passwordChanged(); }
+                public void changedUpdate(DocumentEvent e) { passwordChanged(); }
             });
+    }
+
+    public void generate_Button() {
+        generateButton.setBounds(SCREEN_WIDTH / 2 - MSG_BOX_WIDTH / 2, 115, MSG_BOX_WIDTH, 30);
+        this.add(generateButton);
+        generateButton.addActionListener(e -> {
+            messageField.setText(LeeZhuPasswords.generatePassword());
+            // Selected so it is ready to copy
+            messageField.requestFocusInWindow();
+            messageField.selectAll();
+        });
+    }
+
+    private void passwordChanged() {
+        password = messageField.getText();
+        testPassword();
+        repaint();
     }
 
     public void testPassword() {
         passwordTester.setPassword(password);
         try {
-//            System.out.println(passwordStrength);
             passwordStrength = passwordTester.determineStrength();
-            if (passwordStrength > 5) {
-                passwordStrengthColor = Color.green;
-                colorLength = (SCREEN_WIDTH - 60);
-                testExplanation();
-            } else if (passwordStrength > 3) {
-                passwordStrengthColor = Color.YELLOW;
-                colorLength = (SCREEN_WIDTH - 60) / 4 * 3;
-                testExplanation();
-            } else if (passwordStrength > 1) {
-                passwordStrengthColor = Color.ORANGE;
-                colorLength = (SCREEN_WIDTH - 60) / 4 * 2;
-//                passwordStrength = 1;
-                testExplanation();
+            if (passwordStrength == 4) {
+                showStrength("Strong", Color.GREEN, 4);
+            } else if (passwordStrength == 3) {
+                showStrength("Good", Color.YELLOW, 3);
+            } else if (passwordStrength == 2) {
+                showStrength("Fair", Color.ORANGE, 2);
             } else {
-                passwordStrengthColor = Color.RED;
-                colorLength = (SCREEN_WIDTH - 60) / 4;
-                testExplanation();
+                showStrength(passwordStrength == 1 ? "Weak" : "Very weak", Color.RED, 1);
             }
-            System.out.println(passwordStrength);
         } catch (LeeZhuPasswordFormatException e) {
-            error();
+            passwordStrength = 0;
+            showStrength(password.isEmpty() ? "" : e.getMessage(), Color.RED, 1);
         }
     }
 
-
-    public void error() {
-        passwordStrengthColor = Color.RED;
-        colorLength = (SCREEN_WIDTH - 60) / 4;
-        passwordStrength = 0;
-
-        Font ExplanationFont = new Font("Calibri", Font.BOLD, 38);
-
-        strengthExplanation = new JLabel("Error, please try again!");
-        strengthExplanation.setFont(ExplanationFont);
-        strengthExplanation.setBounds(25,SCREEN_HEIGHT / 2 + 10,SCREEN_WIDTH, 50);
-        strengthExplanation.setVisible(true);
-        this.add(strengthExplanation);
+    private void showStrength(String text, Color color, int sections) {
+        strengthExplanation.setText(text);
+        passwordStrengthColor = color;
+        colorLength = (SCREEN_WIDTH - 60) / 4 * sections;
     }
 
     public void passwordStrengthExplanation() {
-        Font ExplanationFont = new Font("Calibri", Font.BOLD, 38);
-
-        strengthExplanation = new JLabel("" + passwordStrength);
-        strengthExplanation.setFont(ExplanationFont);
-        strengthExplanation.setBounds(SCREEN_WIDTH / 2 - 10,SCREEN_HEIGHT / 2 + 10,SCREEN_WIDTH, 50);
-        strengthExplanation.setVisible(true);
+        strengthExplanation = new JLabel("", SwingConstants.CENTER);
+        strengthExplanation.setFont(new Font("Calibri", Font.BOLD, 38));
+        strengthExplanation.setBounds(0, SCREEN_HEIGHT / 2 - 5, SCREEN_WIDTH, 50);
         this.add(strengthExplanation);
-
-        
     }
-    public void testExplanation() {
-        strengthExplanation.setVisible(true);
-        if (passwordStrength > 0) {
-            strengthExplanation.setText("+" + passwordStrength);
-            strengthExplanation.setBounds(SCREEN_WIDTH / 2 - 15,SCREEN_HEIGHT / 2 + 10,SCREEN_WIDTH, 50);
-        }
-        else if (passwordStrength < 0) {
-            strengthExplanation.setText("-" + passwordStrength);
-            strengthExplanation.setBounds(SCREEN_WIDTH / 2 - 15,SCREEN_HEIGHT / 2 + 10,SCREEN_WIDTH, 50);
-        }
-        else {
-            strengthExplanation.setText("" + passwordStrength);
-            strengthExplanation.setBounds(SCREEN_WIDTH / 2 - 10,SCREEN_HEIGHT / 2 + 10,SCREEN_WIDTH, 50);
-        }
-
-    }
-
 }
-
-
